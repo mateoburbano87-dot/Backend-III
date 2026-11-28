@@ -29,3 +29,26 @@
 3. Correr:
    ```bash
    npm test
+
+## Producción / Docker
+
+Esta sección detalla cómo preparar y ejecutar el proyecto en un entorno de producción usando Docker.
+
+### 1. Variables de entorno necesarias
+
+Para que la app funcione correctamente en producción, el contenedor necesita las siguientes variables (las podés pasar usando un archivo `.env`):
+
+| Variable | Descripción | Ejemplo |
+|----------|-------------|---------|
+| `PORT` | Puerto en el que escucha la API | `3000` |
+| `MONGODB_URI` | URI de conexión a la base de datos | `mongodb://host.docker.internal:27017/shipnow` |
+| `NODE_ENV` | Entorno de ejecución | `production` |
+| `LOG_LEVEL` | Nivel de logs de Winston | `info` |
+
+> ⚠️ **Importante:** Asegurate de no subir tu archivo `.env` real al repositorio (ya está en `.gitignore`). Podés usar el `.env.example` como plantilla.
+
+### 2. Cómo correr localmente
+
+1. Instalar dependencias:
+   ```bash
+   npm install
