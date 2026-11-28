@@ -1,10 +1,11 @@
 import { ProductModel } from '../models/product.model.js';
 
-// Acá es el único lugar donde se toca Mongoose
 class ProductRepository {
-  async getAll() {
-    // Filtro por defecto: no traigo productos borrados (por si agrego soft delete después)
-    return ProductModel.find({ deleted: { $ne: true } });
+  async getAll(page = 1, limit = 20) {
+    const skip = (page - 1) * limit;
+    return ProductModel.find({ deleted: { $ne: true } })
+      .skip(skip)
+      .limit(limit);
   }
 
   async getById(id) {
