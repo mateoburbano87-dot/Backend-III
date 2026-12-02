@@ -1,76 +1,48 @@
 import winston from 'winston';
-import DailyRotateFile from 'winston-daily-rotate-file';
-import path from 'path';
+import 'winston-daily-rotate-file';
 import env from './env.config.js';
 
-const { combine, timestamp, printf, colorize, errors } = winston.format;
+// Formato para los logs
+const logFormat = winston.format.combine(
+  winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+  winston.format.printf(({ timestamp, level, message }) => {
+    return `${timestamp} [${level.toUpperCase()}]: ${message}`;
+  })
+);
 
-const logFormat = printf(({ level, message, timestamp, stack }) => {
-  return `${timestamp} [${level}] ${stack || message}`;
+// Transporte para errores (solo guarda nivel error)
+const errorFileTransport = new winston.transports.DailyRotateFile({
+  filename: 'logs/error-%DATE%.log',
+  datePattern: 'YYYY-MM-DD',
+  level: 'error',
+  maxFiles: '14d',
 });
 
-const customLevels = {
-  levels: {
-    fatal: 0,
-    error: 1,
-    warning: 2,
-    info: 3,
-    http: 4,
-    debug: 5,
-  },
-  colors: {
-    fatal: 'magenta',
-    error: 'red',
-    warning: 'yellow',
-    info: 'green',
-    http: 'cyan',
-    debug: 'gray',
-  },
-};
-
-winston.addColors(customLevels.colors);
-
-const logsDir = path.resolve('logs');
-
-const consoleTransport = new winston.transports.Console({
-  level: env.nodeEnv === 'development' ? 'debug' : 'info',
-  format: combine(
-    colorize({ all: true }),
-    timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
-    logFormat
-  ),
-});
-
-// Archivo general: rota por fecha (14 días) y por tamaño (10 MB por archivo)
-const combinedFileTransport = new DailyRotateFile({
-  filename: path.join(logsDir, 'combined-%DATE%.log'),
+// Transporte para todo el combined (info, error, etc)
+const combinedFileTransport = new winston.transports.DailyRotateFile({
+  filename: 'logs/combined-%DATE%.log',
   datePattern: 'YYYY-MM-DD',
   maxFiles: '14d',
-  maxSize: '10m',
-  level: 'info',
-  format: combine(timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }), logFormat),
 });
 
-// Archivo de errores: rota por fecha (30 días) y por tamaño (5 MB por archivo)
-const errorFileTransport = new DailyRotateFile({
-  filename: path.join(logsDir, 'error-%DATE%.log'),
-  datePattern: 'YYYY-MM-DD',
-  maxFiles: '30d',
-  maxSize: '5m',
-  level: 'warning',
-  format: combine(timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }), logFormat),
-});
+const transports = [errorFileTransport, combinedFileTransport];
+
+// Si estamos en desarrollo, también mostramos por consola
+if (env.nodeEnv === 'development') {
+  transports.push(
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.colorize(),
+        logFormat
+      ),
+    })
+  );
+}
 
 const logger = winston.createLogger({
-  levels: customLevels.levels,
-  level: env.nodeEnv === 'development' ? 'debug' : 'info',
-  format: combine(
-    errors({ stack: true }),
-    timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
-    logFormat
-  ),
-  transports: [consoleTransport, combinedFileTransport, errorFileTransport],
-  exitOnError: false,
+  level: env.logLevel,
+  format: logFormat,
+  transports,
 });
 
 export default logger;
