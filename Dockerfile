@@ -1,31 +1,29 @@
-# Imagen oficial y liviana
-FROM node:20-alpine
-
-# Directorio de trabajo dentro del contenedor
+# Etapa 1: Build (instala todas las dependencias)
+FROM node:20-alpine AS builder
 WORKDIR /app
-
-# Copiamos dependencias primero (mejora el cache de Docker)
 COPY package*.json ./
-
-# Instalamos TODAS las dependencias (incluidas dev para que los tests corran)
 RUN npm ci
 
-# Copiamos el resto del código
+# Etapa 2: Producción
+FROM node:20-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+
+# Copiamos dependencias desde el builder
+COPY package*.json ./
+COPY --from=builder /app/node_modules ./node_modules
+
+# Copiamos el código fuente
 COPY . .
 
-# Nos aseguramos de que la carpeta uploads exista y tenga los permisos correctos
-# para el usuario node (buena práctica de seguridad)
-RUN mkdir -p uploads && chown -R node:node /app
-
-# Cambiamos al usuario no-root por seguridad
+# Creamos la carpeta de uploads y asignamos permisos al usuario node
+RUN mkdir -p uploads logs && chown -R node:node /app
 USER node
 
-# Exponemos el puerto (debe coincidir con .env)
 EXPOSE 3000
 
-# Healthcheck para que Docker sepa si el contenedor está sano
+# Healthcheck para el contenedor
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1
 
-# Comando de arranque
 CMD ["npm", "start"]
