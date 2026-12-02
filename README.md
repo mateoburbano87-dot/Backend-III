@@ -47,8 +47,32 @@ Para que la app funcione correctamente en producción, el contenedor necesita la
 
 > ⚠️ **Importante:** Asegurate de no subir tu archivo `.env` real al repositorio (ya está en `.gitignore`). Podés usar el `.env.example` como plantilla.
 
-### 2. Cómo correr localmente
+# ShipNow API
 
-1. Instalar dependencias:
-   ```bash
-   npm install
+API backend profesional para gestión logística (usuarios, envíos, entregas y archivos). Construida con Express y MongoDB, bajo una arquitectura por capas.
+
+## Tecnologías
+- **Node.js + Express** (Servidor web)
+- **MongoDB + Mongoose** (Base de datos)
+- **Multer** (Carga de archivos)
+- **Winston** (Logs)
+- **Swagger** (Documentación de endpoints)
+- **Mocha + Chai + Supertest** (Testing)
+- **Docker** (Despliegue)
+
+## Arquitectura
+El proyecto respeta el patrón **Controller → Service → Repository**:
+- `routes/`: Define los endpoints.
+- `controllers/`: Maneja req/res, sin lógica de negocio.
+- `services/`: Lógica de negocio y validaciones.
+- `repositories/`: Único lugar que habla con MongoDB.
+- `models/`: Esquemas de Mongoose.
+- `middlewares/`: Errores globales, Multer.
+
+## Variables de entorno
+El proyecto incluye un `.env.example`. Copialo a `.env` para desarrollo local:
+```env
+PORT=3000
+MONGODB_URI=mongodb://localhost:27017/shipnow
+NODE_ENV=development
+LOG_LEVEL=info
